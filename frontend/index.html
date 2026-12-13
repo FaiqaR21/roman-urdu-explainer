@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roman Urdu Explainer</title>
+  <style>
+    :root {
+      --green:#0f766e; --green-dark:#115e59; --green-soft:#ccfbf1;
+      --bg:#f4f6f8; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+      --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { background:linear-gradient(135deg,var(--green),var(--green-dark)); color:#fff; padding:28px 16px; text-align:center; }
+    header h1 { margin:0 0 4px; font-size:1.8rem; }
+    header p { margin:0; opacity:.9; }
+    .layout { max-width:1100px; margin:24px auto; padding:0 16px; display:grid; grid-template-columns:1fr 260px; gap:20px; }
+    @media (max-width:860px) { .layout { grid-template-columns:1fr; } aside { order:2; } }
+    .card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.07); margin-bottom:20px; }
+    textarea { width:100%; min-height:200px; padding:12px; border:1px solid #d1d5db; border-radius:10px; font:inherit; resize:vertical; }
+    .row { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap; }
+    select, button { font:inherit; padding:10px 14px; border-radius:10px; border:1px solid #d1d5db; }
+    button { background:var(--green); color:#fff; border:none; cursor:pointer; font-weight:600; }
+    button:hover { background:var(--green-dark); }
+    button:disabled { opacity:.6; cursor:wait; }
+    button.ghost { background:#fff; color:var(--green); border:1px solid var(--green); }
+    button.ghost:hover { background:var(--green-soft); }
+    .count { color:var(--muted); font-size:.9rem; margin-left:auto; }
+    .tabs { display:flex; gap:8px; margin-bottom:12px; }
+    .tab { background:#e5e7eb; color:var(--text); }
+    .tab:hover { background:#d1d5db; }
+    .tab.active { background:var(--green); color:#fff; }
+    .drop { border:2px dashed #9ca3af; border-radius:10px; padding:40px 12px; text-align:center; color:var(--muted); cursor:pointer; }
+    .drop.over { border-color:var(--green); background:#f0fdfa; }
+    .drop b { color:var(--text); }
+    h2 { margin:0 0 4px; color:var(--green); }
+    h3 { margin:16px 0 6px; font-size:1.05rem; }
+    li { margin-bottom:6px; }
+    .meta { color:var(--muted); font-size:.9rem; margin:0 0 12px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+    .part { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
+    .part:first-of-type { border-top:none; margin-top:0; padding-top:0; }
+    .part-label { display:inline-block; background:var(--green-soft); color:var(--green-dark); font-size:.8rem; font-weight:600; padding:2px 10px; border-radius:99px; }
+    .note { background:#fffbeb; border:1px solid #fcd34d; padding:8px 12px; border-radius:8px; font-size:.9rem; }
+    .error { background:var(--bad-bg); color:var(--bad); }
+    .hidden { display:none !important; }
+    .q { border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+    .q p { margin:0 0 10px; font-weight:600; }
+    .opt { display:block; width:100%; text-align:left; background:#fff; color:var(--text); border:1px solid #d1d5db; margin-bottom:6px; font-weight:400; }
+    .opt:hover { background:#f9fafb; }
+    .opt.right { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); font-weight:600; }
+    .opt.wrong { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); }
+    .why { font-size:.92rem; color:var(--muted); margin-top:6px; }
+    .score { font-size:1.1rem; font-weight:700; color:var(--green); }
+    aside h3 { margin-top:0; }
+    .hist { list-style:none; padding:0; margin:0; }
+    .hist li { padding:8px 10px; border-radius:8px; cursor:pointer; border:1px solid var(--line); margin-bottom:6px; font-size:.9rem; }
+    .hist li:hover { background:#f0fdfa; border-color:var(--green); }
+    .hist small { color:var(--muted); display:block; }
+    .loading { display:flex; align-items:center; gap:10px; }
+    .spin { width:18px; height:18px; border:3px solid var(--green-soft); border-top-color:var(--green); border-radius:50%; animation:s 1s linear infinite; }
+    @keyframes s { to { transform:rotate(360deg); } }
+    footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
+
+    /* Print / Save as PDF: sirf explanation + quiz (jawab ke saath) */
+    @media print {
+      header, aside, #inputCard, .actions, footer, #quizControls { display:none !important; }
+      body { background:#fff; }
+      .layout { display:block; margin:0; }
+      .card { box-shadow:none; padding:0; }
+      .q { break-inside:avoid; }
+      .opt { border:none; padding:2px 0; }
+      .print-answer { display:block !important; }
+    }
+    .print-answer { display:none; font-size:.92rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Roman Urdu Explainer</h1>
+    <p>English lecture paste ya PDF upload karein, asaan Roman Urdu mein samjhein, phir quiz se check karein</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="card" id="inputCard">
+        <div class="tabs">
+          <button class="tab active" data-mode="text">Text paste karein</button>
+          <button class="tab" data-mode="pdf">PDF upload karein</button>
+        </div>
+
+        <textarea id="text" placeholder="Apna English lecture text yahan paste karein..."></textarea>
+
+        <div id="drop" class="drop hidden">
+          <p><b>PDF yahan drop karein</b> ya click kar ke choose karein</p>
+          <p id="fileName">Max 15 MB · text wali PDF (scanned images nahi)</p>
+          <input type="file" id="file" accept="application/pdf,.pdf" hidden />
+        </div>
+
+        <div class="row">
+          <select id="level">
+            <option value="simple">Simple (exam se pehle)</option>
+            <option value="detailed">Detailed (step by step)</option>
+          </select>
+          <button id="go">Explain karo</button>
+          <span class="count" id="count">0 characters</span>
+        </div>
+      </div>
+
+      <div id="result" class="card hidden"></div>
+      <div id="quiz" class="card hidden"></div>
+    </main>
+
+    <aside>
+      <div class="card">
+        <h3>Purani explanations</h3>
+        <ul class="hist" id="history"></ul>
+        <p class="meta" id="histEmpty">Abhi kuch save nahi hua. Jo bhi explain karengi, yahan save ho jayega (sirf is browser mein).</p>
+        <button class="ghost hidden" id="clearHist">Sab delete karein</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Built by Faiqa Rauf · FastAPI + Google Gemini</footer>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const textEl = $("text"), btn = $("go"), result = $("result"), quizBox = $("quiz");
+    const drop = $("drop"), fileEl = $("file"), fileName = $("fileName");
+    const HKEY = "rue_history_v1";
+    let mode = "text", pdfFile = null;
+
+    // AI ka text hamesha plain text ki tarah dikhao (HTML nahi) - safety ke liye
+    function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+    const list = (items, fn) => (items && items.length) ? "<ul>" + items.map(fn).join("") + "</ul>" : "<p class='meta'>-</p>";
+
+    textEl.addEventListener("input", () => { $("count").textContent = textEl.value.length + " characters"; });
+
+    // ---- Tabs: text ya PDF ----
+    document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+      mode = tab.dataset.mode;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+      textEl.classList.toggle("hidden", mode !== "text");
+      $("count").classList.toggle("hidden", mode !== "text");
+      drop.classList.toggle("hidden", mode !== "pdf");
+    }));
+
+    // ---- PDF choose / drag & drop ----
+    function pickFile(f) {
+      if (!f) return;
+      if (!f.name.toLowerCase().endsWith(".pdf")) { alert("Sirf PDF file choose karein."); return; }
+      pdfFile = f;
+      fileName.textContent = "Selected: " + f.name + " (" + (f.size / 1024 / 1024).toFixed(1) + " MB)";
+    }
+    drop.addEventListener("click", () => fileEl.click());
+    fileEl.addEventListener("change", () => pickFile(fileEl.files[0]));
+    drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); pickFile(e.dataTransfer.files[0]); });
+
+    // ---- Explain button ----
+    btn.addEventListener("click", async () => {
+      const level = $("level").value;
+      let request;
+      if (mode === "text") {
+        const text = textEl.value.trim();
+        if (text.length < 20) { alert("Thora zyada text paste karein (kam az kam 20 characters)."); return; }
+        request = fetch("/api/explain", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ text, level }) });
+      } else {
+        if (!pdfFile) { alert("Pehle PDF choose karein."); return; }
+        const form = new FormData(); form.append("file", pdfFile); form.append("level", level);
+        request = fetch("/api/explain-pdf", { method:"POST", body:form });
+      }
+
+      btn.disabled = true; btn.textContent = "Samjha raha hoon...";
+      quizBox.classList.add("hidden");
+      result.className = "card";
+      result.innerHTML = '<div class="loading"><div class="spin"></div><span>Thora intezar karein. Lambi PDF ho to 1-2 minute lag sakte hain.</span></div>';
+
+      try {
+        const res = await request;
+        const data = await res.json();
+        if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Kuch ghalat ho gaya");
+        data.savedAt = new Date().toISOString();
+        if (!data.demo) saveHistory(data);
+        render(data);
+      } catch (err) {
+        result.className = "card error";
+        result.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Explain karo";
+      }
+    });
+
+    // ---- Result dikhao ----
+    function render(data) {
+      const src = data.source;
+      let html = "";
+      if (data.demo) html += '<p class="note">Demo mode: backend/.env mein API key set nahi hai.</p>';
+      html += `<h2>${esc(data.title)}</h2><p class="meta">` +
+        (src ? `📄 ${esc(src.filename)} · ${src.pages} pages · ` : "") +
+        `${data.parts} part${data.parts > 1 ? "s" : ""}</p>`;
+      if (data.trimmed) html += '<p class="note">Lecture bohat lambi thi, is liye pehle 6 hisse explain hue. Baqi ke liye PDF ko chhota kar ke upload karein.</p>';
+      html += `<div class="actions">
+        <button class="ghost" onclick="window.print()">⬇️ PDF study sheet download</button>
+        <button class="ghost" id="copyBtn">📋 Copy text</button>
+        ${data.quiz && data.quiz.length ? '<button class="ghost" onclick="document.getElementById(\'quiz\').scrollIntoView({behavior:\'smooth\'})">🧠 Quiz par jayein</button>' : ""}
+      </div>`;
+      data.sections.forEach((s, i) => {
+        html += `<div class="part">` +
+          (data.parts > 1 ? `<span class="part-label">Part ${i + 1} of ${data.parts}</span><h3>${esc(s.title)}</h3>` : "") +
+          `<h3>Summary</h3><p>${esc(s.summary)}</p>` +
+          `<h3>Key points</h3>` + list(s.key_points, p => `<li>${esc(p)}</li>`) +
+          `<h3>Examples</h3>` + list(s.examples, e => `<li>${esc(e)}</li>`) +
+          `<h3>Mushkil words</h3>` + list(s.glossary, g => `<li><b>${esc(g.term)}</b>: ${esc(g.meaning)}</li>`) +
+          `</div>`;
+      });
+      result.className = "card";
+      result.innerHTML = html;
+      $("copyBtn").addEventListener("click", () => copyText(data));
+      renderQuiz(data.quiz || []);
+      result.scrollIntoView({ behavior:"smooth" });
+    }
+
+    function copyText(data) {
+      const lines = [data.title, ""];
+      data.sections.forEach((s, i) => {
+        if (data.parts > 1) lines.push(`--- Part ${i + 1}: ${s.title} ---`);
+        lines.push(s.summary, "", "Key points:", ...(s.key_points || []).map(p => "- " + p),
+                   "", "Examples:", ...(s.examples || []).map(e => "- " + e),
+                   "", "Mushkil words:", ...(s.glossary || []).map(g => `- ${g.term}: ${g.meaning}`), "");
+      });
+      navigator.clipboard.writeText(lines.join("\n")).then(() => {
+        $("copyBtn").textContent = "✅ Copied!";
+        setTimeout(() => { $("copyBtn").textContent = "📋 Copy text"; }, 1500);
+      });
+    }
+
+    // ---- Quiz ----
+    function renderQuiz(quiz) {
+      if (!quiz.length) { quizBox.classList.add("hidden"); return; }
+      let answered = 0, correct = 0;
+      quizBox.innerHTML = `<h2>🧠 Quick Quiz</h2><p class="meta">Har sawal ka jawab choose karein. Foran pata chalega sahi hai ya ghalat.</p>` +
+        quiz.map((q, qi) => `
+          <div class="q" data-q="${qi}">
+            <p>${qi + 1}. ${esc(q.question)}</p>
+            ${q.options.map((o, oi) => `<button class="opt" data-o="${oi}">${"ABCD"[oi]}. ${esc(o)}</button>`).join("")}
+            <div class="why hidden"></div>
+            <div class="print-answer">Sahi jawab: ${"ABCD"[q.answer_index]}. ${esc(q.explanation)}</div>
+          </div>`).join("") +
+        `<div id="quizControls" class="row"><span class="score" id="score">Score: 0 / ${quiz.length}</span>
+           <button class="ghost" id="retry">Dobara karein</button></div>`;
+      quizBox.classList.remove("hidden");
+
+      quizBox.querySelectorAll(".q").forEach(qEl => {
+        const q = quiz[+qEl.dataset.q];
+        qEl.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => {
+          if (qEl.dataset.done) return;
+          qEl.dataset.done = "1"; answered++;
+          const pick = +b.dataset.o;
+          qEl.querySelectorAll(".opt")[q.answer_index].classList.add("right");
+          if (pick === q.answer_index) correct++; else b.classList.add("wrong");
+          const why = qEl.querySelector(".why");
+          why.textContent = (pick === q.answer_index ? "✅ Sahi! " : "❌ Ghalat. ") + q.explanation;
+          why.classList.remove("hidden");
+          $("score").textContent = `Score: ${correct} / ${quiz.length}` +
+            (answered === quiz.length ? (correct === quiz.length ? " 🎉 Zabardast!" : correct >= quiz.length / 2 ? " 👍 Acha hai!" : " 📖 Dobara parh lein") : "");
+        }));
+      });
+      $("retry").addEventListener("click", () => renderQuiz(quiz));
+    }
+
+    // ---- History (browser ke localStorage mein) ----
+    const getHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
+    function saveHistory(data) {
+      const h = getHistory(); h.unshift(data);
+      try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 15))); } catch { /* storage full */ }
+      showHistory();
+    }
+    function showHistory() {
+      const h = getHistory();
+      $("histEmpty").classList.toggle("hidden", h.length > 0);
+      $("clearHist").classList.toggle("hidden", h.length === 0);
+      $("history").innerHTML = h.map((d, i) =>
+        `<li data-i="${i}">${esc(d.title)}<small>${d.source ? "📄 " : "✍️ "}${new Date(d.savedAt).toLocaleString()}</small></li>`).join("");
+      $("history").querySelectorAll("li").forEach(li => li.addEventListener("click", () => render(getHistory()[+li.dataset.i])));
+    }
+    $("clearHist").addEventListener("click", () => {
+      if (confirm("Saari purani explanations delete kar dein?")) { localStorage.removeItem(HKEY); showHistory(); }
+    });
+    showHistory();
+  </script>
+</body>
+</html>
